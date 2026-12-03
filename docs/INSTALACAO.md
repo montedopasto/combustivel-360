@@ -4,7 +4,7 @@
 
 Criar uma folha de cálculo vazia na conta Google que será proprietária da aplicação. Guardar o seu ID real, obtido no endereço entre `/d/` e `/edit`. Não publicar a folha na Web nem partilhá-la com colaboradores da aplicação. O acesso deles será feito exclusivamente através do PIN.
 
-Em **Extensões → Apps Script**, criar o projeto associado ou usar um projeto independente da mesma conta. Copiar os ficheiros `Core.gs`, `Crypto.gs`, `Store.gs`, `Api.gs`, `Reports.gs`, `Automation.gs` e `External.gs` para ficheiros com os mesmos nomes. Remover a função de exemplo `myFunction` se existir. Ativar a apresentação do manifesto em Definições do projeto e substituir `appsscript.json` pelo fornecido.
+Em **Extensões → Apps Script**, criar o projeto associado ou usar um projeto independente da mesma conta. Copiar os ficheiros `Core.gs`, `Crypto.gs`, `Store.gs`, `Api.gs`, `Reports.gs`, `Automation.gs` `External.gs` e `Invoice.gs` para ficheiros com os mesmos nomes. Remover a função de exemplo `myFunction` se existir. Ativar a apresentação do manifesto em Definições do projeto e substituir `appsscript.json` pelo fornecido.
 
 ## 2. Propriedades privadas
 

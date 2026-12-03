@@ -76,7 +76,7 @@ function decode(output, characters) {
 
 export async function readGuideLine(crop, kind, signal) {
   const {ort, session, characters} = await loadEngine();
-  const variants = kind === 'plate'
+  const variants = kind === 'invoice' ? [{angle:0, ratio:1, contrast:1}] : kind === 'plate'
     ? [{angle:0, ratio:1.25, contrast:1}, {angle:0, ratio:1, contrast:1}]
     : [{angle:-10, ratio:1, contrast:2}, {angle:-4, ratio:.7, contrast:2},
        {angle:0, ratio:1, contrast:1}, {angle:8, ratio:1.2, contrast:2},

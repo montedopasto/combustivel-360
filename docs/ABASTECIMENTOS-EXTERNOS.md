@@ -38,3 +38,16 @@ Para instalação nova, incluir também `backend/External.gs` (ou juntar os sete
 - Leitor testado com a fotografia da guia enviada. A escrita à mão não teve leitura fiável; permanece necessária a revisão/preenchimento manual.
 
 Atualização de 05/11/2026: formulário e leitor apenas com data e identificação; relatórios/exportações sem litros. O ensaio gratuito no Google Docs leu a matrícula AR-72-02 mas errou a data, pelo que não foi integrado. Os ficheiros temporários desse ensaio foram eliminados. Não foi ativada faturação.
+
+## Importar fatura e conferir
+
+A área externa, exclusiva da conta autorizada, permite importar o PDF do extrato detalhado Varsul. A leitura é local no navegador, com PDF.js 4.10.38, Tesseract.js 6.0.1 e o modelo gratuito PaddleOCR já usado na aplicação. Não se enviam PDFs ou imagens a serviços OCR. É necessária Internet para carregar as bibliotecas públicas. Limites: 15 MB, 10 páginas e 150 linhas por comparação.
+
+1. Escolher **Importar fatura para conferência**.
+2. Aguardar a proposta de linhas. Abrir **Ver PDF original** para conferir cada data, matrícula e quantidade. Corrigir campos, retirar totais ou duplicados e acrescentar eventuais linhas omitidas.
+3. Confirmar o período completo da fatura (por exemplo, o mês), o número de linhas e a soma dos litros. A leitura de digitalizações é assistida e pode falhar; nunca constitui uma validação contabilística automática.
+4. Confirmar a revisão e selecionar **CONFERIR COM A APLICAÇÃO**.
+
+O servidor compara apenas os registos externos efetivos no período, incluindo alterações e excluindo anulações. Cada registo só pode confirmar uma linha. Mostra correspondências, diferenças de litros, ausências e ambiguidades/repetições. Quantidades são comparadas em mililitros inteiros. Não cria nem altera movimentos, não modifica depósitos e não guarda a fatura ou o resultado. O módulo `Invoice.gs` deve integrar o backend.
+
+O formato de colunas está preparado para o extrato Varsul, não para qualquer fatura arbitrária. Na amostra digitalizada de cinco páginas, a extração local encontrou 49 linhas de detalhe nas páginas 2 e 3; subsistiram erros de OCR em datas, matrículas e quantidades. A revisão é obrigatória. A execução no navegador de produção e a conferência com uma sessão real ainda precisam de validação pelo utilizador. Não foi carregada a fatura de exemplo no repositório.

@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {harness} from './harness.mjs';
+const line=(litres=10)=>({date:'2026-01-02',plate:'AA00AA',litres,document:'GR1'});
+function setup(){const h=harness();h.state.properties.EXTERNAL_USER_ID='administrador';h.ctx.externalReady_();h.ctx.append_('ABASTECIMENTOS_EXTERNOS',{id:'one',kind:'REGISTO',date:'2026-01-02',plate:'AA-00-AA',vehicleId:'tractor',litresMl:10000,at:'2026-01-02T12:00:00Z',userId:'administrador'});return h;}
+const payload=lines=>({start:'2026-01-01',end:'2026-01-31',lines});
+test('invoice comparison is owner only and read only',()=>{const h=setup();assert.throws(()=>h.call(h.tokens.manager,'invoiceReconcile',payload([line()])),/autorizado/);const n=h.ctx.externalRows_().length;const r=h.call(h.tokens.admin,'invoiceReconcile',payload([line()]));assert.equal(r.matched,1);assert.equal(r.appLitres,10);assert.equal(h.ctx.externalRows_().length,n);});
+test('invoice difference, date scope, duplicates and cancellation',()=>{const h=setup();let r=h.call(h.tokens.admin,'invoiceReconcile',payload([line(12)]));assert.equal(r.results[0].differenceMl,2000);r=h.call(h.tokens.admin,'invoiceReconcile',payload([line(),line()]));assert.equal(r.matched,0);assert.match(r.results[0].status,/repetição/);assert.throws(()=>h.call(h.tokens.admin,'invoiceReconcile',{...payload([line()]),end:'2026-01-01'}),/fora/);h.ctx.append_('ABASTECIMENTOS_EXTERNOS',{id:'cancel',kind:'ANULACAO',root:'one'});r=h.call(h.tokens.admin,'invoiceReconcile',payload([line()]));assert.equal(r.appLitres,0);assert.equal(r.results[0].status,'Falta na aplicação');});
+import {quantity,dateValue} from '../frontend/invoice.js';
+test('invoice quantities and dates reject ambiguous invalid text',()=>{assert.equal(quantity('1,600.54'),1600.54);assert.equal(quantity('1.600,54'),1600.54);assert.equal(quantity('46,8'),46.8);assert.equal(quantity('46.8 EUR'),'');assert.equal(dateValue('2026-02-30'),'');assert.equal(dateValue('2026-11-1213:27'),'2026-11-12');});
