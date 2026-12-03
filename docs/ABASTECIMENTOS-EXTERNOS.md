@@ -48,6 +48,10 @@ A área externa, exclusiva da conta autorizada, permite importar o PDF do extrat
 3. Confirmar o período completo da fatura (por exemplo, o mês), o número de linhas e a soma dos litros. A leitura de digitalizações é assistida e pode falhar; nunca constitui uma validação contabilística automática.
 4. Confirmar a revisão e selecionar **CONFERIR COM A APLICAÇÃO**.
 
-O servidor compara apenas os registos externos efetivos no período, incluindo alterações e excluindo anulações. Cada registo só pode confirmar uma linha. Mostra correspondências, diferenças de litros, ausências e ambiguidades/repetições. Quantidades são comparadas em mililitros inteiros. Não cria nem altera movimentos, não modifica depósitos e não guarda a fatura ou o resultado. O módulo `Invoice.gs` deve integrar o backend.
+O servidor compara apenas os registos externos efetivos no período, incluindo alterações e excluindo anulações. Cada registo só pode confirmar uma linha. Mostra correspondências e ausências por matrícula e data, respeitando o número de ocorrências. Não cria nem altera movimentos, não modifica depósitos e não guarda a fatura ou o resultado. O módulo `Invoice.gs` deve integrar o backend.
 
 O formato de colunas está preparado para o extrato Varsul, não para qualquer fatura arbitrária. Na amostra digitalizada de cinco páginas, a extração local encontrou 49 linhas de detalhe nas páginas 2 e 3; subsistiram erros de OCR em datas, matrículas e quantidades. A revisão é obrigatória. A execução no navegador de produção e a conferência com uma sessão real ainda precisam de validação pelo utilizador. Não foi carregada a fatura de exemplo no repositório.
+
+### Critério de conferência
+
+A correspondência é feita **exclusivamente por matrícula normalizada e data do abastecimento**. Os litros da fatura são opcionais e informativos; uma diferença de litros não impede que o abastecimento seja identificado como registado. Cada linha consome uma correspondência, para que duas linhas na fatura e apenas um registo produzam um abastecimento **Não registado na aplicação**. As linhas não registadas são destacadas e aparecem primeiro. Os registos da aplicação sem linha correspondente também são apresentados. A revisão prévia obrigatória incide nas datas, matrículas e número de linhas.
