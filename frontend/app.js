@@ -1,4 +1,4 @@
-import {attachInvoice} from './invoice.js?v=fatura3';
+import {attachInvoice} from './invoice.js?v=fatura4';
 import {attachPlateFormat,formatPlate} from './plate-format.js';
 import {Api} from './api.js?v=envio1';
 import {attachPhotos,photoFields,photoReview,receiptFields} from './photo-readings.js?v=guia1';

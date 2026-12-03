@@ -14,7 +14,7 @@ export function prepareInvoice(rows,vehicles=[]){
   const selected=knownCandidates.length===1&&knownCandidates[0][1]>=2?knownCandidates[0]:plates.length===1&&plates[0][1]>=3&&formatPlate(row.secondaryPlate)===plates[0][0]?plates[0]:null;
   const date=dates[0]?.[0],plate=selected?.[0];
   if(!date||dates[0][1]<2||date<start||date>end||!plate){unknown.push({...row,date:date||'',plate:plate||'',reason:!date||dates[0][1]<2?'Data sem leitura consistente.':date<start||date>end?'Data fora do período reconhecido.':'Matrícula sem leitura consistente.'});continue;}
-  lines.push({date,plate,document:row.document||'',page:row.page});
+  lines.push({date,plate,document:row.document||'',page:row.page,y:row.y});
  }
  return {start,end,lines,unknown};
 }

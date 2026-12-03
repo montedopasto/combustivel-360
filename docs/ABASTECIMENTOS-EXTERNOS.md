@@ -58,3 +58,15 @@ A leitura utiliza PDF.js 4.10.38, Tesseract.js 6.0.1 e o modelo PaddleOCR gratui
 O processamento é local no navegador: não se enviam PDFs ou imagens a serviços OCR nem se guardam no Drive ou no repositório. Apenas os campos reconhecidos chegam à comparação autenticada. É necessária Internet para carregar bibliotecas/modelos públicos. Limites: 15 MB, 10 páginas, 150 linhas, cinco minutos de leitura; existe botão de cancelamento. O formato de colunas está preparado para o extrato Varsul, não para qualquer fatura arbitrária. A leitura no navegador de produção precisa de validação com uma sessão real.
 
 O backend `Invoice.gs` mantém o mesmo contrato de comparação por matrícula e data. Esta atualização do percurso automático altera apenas o frontend e não exige novas permissões Google.
+
+### PDF conferido
+
+O resultado principal é uma cópia do próprio PDF importado, com as páginas originais e uma coluna adicional à direita. Cada linha detetada tem uma indicação alinhada com a sua posição:
+
+- **OK** (verde): existe abastecimento registado com a matrícula e data reconhecidas.
+- **NÃO OK** (vermelho): não existe correspondência disponível na aplicação.
+- **POR VERIFICAR** (amarelo): a data ou matrícula não foram lidas com consistência.
+
+A aplicação apresenta o PDF e os botões **Abrir PDF conferido** e **Descarregar PDF conferido**. A coluna não tapa o conteúdo da fatura. Páginas de resumo e duplicados sem linhas de detalhe reconhecidas são conservadas sem classificações de abastecimento. Linhas não detetadas ficam sem marca, com esta limitação indicada no próprio ficheiro. Não se apresenta um caso ilegível como NÃO OK.
+
+A geração usa pdf-lib 1.17.1 no dispositivo, sem custo ou envio do ficheiro a outro serviço. O PDF original permanece intacto. A cópia conferida só é guardada quando o utilizador a descarrega. A validação local de posicionamento usou as cinco páginas do exemplo, com marcas de teste, sem criar abastecimentos de produção. A validação integral com a sessão do utilizador no navegador de produção continua necessária.

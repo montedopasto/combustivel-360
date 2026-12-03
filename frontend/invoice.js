@@ -1,4 +1,5 @@
-import {prepareInvoice} from './invoice-data.js?v=fatura3';
+import {createInvoicePdf,invoiceMarks} from './invoice-pdf.js?v=fatura4';
+import {prepareInvoice} from './invoice-data.js?v=fatura4';
 import {readGuideLine} from './guia-ocr.js?v=fatura3';
 import {formatPlate} from './plate-format.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,40 +39,45 @@ async function readPage(page,worker,signal){
    cell.getContext('2d').drawImage(canvas,canvas.width*x,y,canvas.width*width,height,0,0,cell.width,height);
    const trimmed=trimCell(cell),texts=await readGuideLine(trimmed,'invoice',signal);values.push(texts);if(x===.223){await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'});secondaryPlate=(await worker.recognize(trimmed)).data.text;}trimmed.width=0;cell.width=0;
   }
-  rows.push({dates:values[0].map(dateValue).filter(Boolean),plates:values[1],secondaryPlate,document:d.text,page:page.pageNumber});
+  rows.push({dates:values[0].map(dateValue).filter(Boolean),plates:values[1],secondaryPlate,document:d.text,page:page.pageNumber,y:.34+d.y/canvas.height});
  }
  canvas.width=0;return rows;
 }
 export function attachInvoice(host,api,vehicles=[]){
- let busy=false,pdfUrl,controller;
- host.innerHTML=`<h2>Conferir fatura</h2><p>Importe o PDF do extrato detalhado Varsul. A aplicação compara os abastecimentos por matrícula e data e apresenta os registos em falta. O ficheiro é lido neste dispositivo e não fica guardado.</p><input aria-label="Fatura em PDF" type="file" accept="application/pdf,.pdf"><button type="button" data-cancel hidden>Cancelar leitura</button><p role="status" data-status></p><a data-source target="_blank" rel="noopener" hidden>Ver PDF original</a><div data-results></div>`;
+ let busy=false,pdfUrl,resultUrl,controller;
+ host.innerHTML=`<h2>Conferir fatura</h2><p>Importe o PDF do extrato detalhado Varsul. Receba o próprio PDF com OK ou NÃO OK à frente de cada abastecimento, por matrícula e data. Leituras incertas ficam POR VERIFICAR. O ficheiro é lido neste dispositivo e não fica guardado.</p><input aria-label="Fatura em PDF" type="file" accept="application/pdf,.pdf"><button type="button" data-cancel hidden>Cancelar leitura</button><p role="status" data-status></p><a data-source target="_blank" rel="noopener" hidden>Ver PDF original</a><div data-results></div>`;
  const status=host.querySelector('[data-status]'),results=host.querySelector('[data-results]'),input=host.querySelector('input'),cancel=host.querySelector('[data-cancel]');
  cancel.onclick=()=>controller?.abort();
- const render=(r,prepared)=>{
-  const unknown=prepared.unknown;
-  results.innerHTML=`<h3>Resultado da conferência</h3><p>${esc(prepared.start||'Período não reconhecido')} ${prepared.end?'a '+esc(prepared.end):''}</p><div class="grid kpis"><div class="card"><span>REGISTADOS</span><strong class="metric">${r.matched}</strong></div><div class="card"><span>NÃO REGISTADOS</span><strong class="metric">${r.missing}</strong></div><div class="card"><span>NÃO FOI POSSÍVEL VERIFICAR</span><strong class="metric">${unknown.length}</strong></div></div>${unknown.length?'<p role="status">Conferência parcial: as linhas ilegíveis não são consideradas faltas nem correspondências. Podem existir outros abastecimentos por conferir.</p>':''}<div class="table-wrap"><table><thead><tr><th>Data</th><th>Matrícula</th><th>Resultado</th></tr></thead><tbody>${[...r.results].sort((a,b)=>Number(b.missing)-Number(a.missing)).map(x=>`<tr ${x.missing?'style="background:#512b22;color:#fff"':''}><td>${esc((x.invoice||x.record).date)}</td><td>${esc((x.invoice||x.record).plate)}</td><td>${esc(!x.invoice&&unknown.length?'Por verificar: existem linhas ilegíveis na fatura':x.status)}</td></tr>`).join('')}</tbody></table></div>${unknown.length?'<h3>Não foi possível verificar</h3><p>Estas linhas precisam de ser consultadas no PDF original.</p><ul>'+unknown.map(x=>'<li>Página '+esc(x.page)+' · '+esc(x.document)+' · '+esc(x.reason)+'</li>').join('')+'</ul>':''}<p>Os registos da aplicação e os stocks não foram alterados. Resultado baseado nas linhas reconhecidas; uma leitura automática pode conter erros.</p>`;
+ const render=async(r,prepared,bytes,fileName,signal)=>{
+  status.textContent='A assinalar a conferência no PDF original…';
+  const lib=await import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm');signal.throwIfAborted();
+  const output=await createInvoicePdf(bytes,invoiceMarks(prepared,r),lib);signal.throwIfAborted();
+  if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=URL.createObjectURL(new Blob([output],{type:'application/pdf'}));
+  const name=fileName.replace(/\.pdf$/i,'')+'-conferencia.pdf';
+  results.innerHTML=`<h3>Fatura com a conferência</h3><p><strong>OK</strong>: registado · <strong>NÃO OK</strong>: não registado · <strong>POR VERIFICAR</strong>: leitura incerta.</p><p>${r.matched} OK · ${r.missing} NÃO OK · ${prepared.unknown.length} POR VERIFICAR</p><p>As indicações aparecem na coluna à direita, alinhadas com os abastecimentos do documento original.</p><p><a class="primary" data-download>Descarregar PDF conferido</a> <a data-open target="_blank" rel="noopener">Abrir PDF conferido</a></p><iframe title="PDF da fatura com a conferência" style="width:100%;height:75vh;border:0"></iframe><p>Linhas ilegíveis ficam POR VERIFICAR; linhas que o leitor não detetar ficam sem marca. O documento não foi guardado no servidor e os abastecimentos não foram alterados.</p>`;
+  const download=results.querySelector('[data-download]');download.href=resultUrl;download.download=name;results.querySelector('[data-open]').href=resultUrl;results.querySelector('iframe').src=resultUrl;
  };
  input.onchange=async e=>{
   if(busy)return;const file=e.target.files[0];if(!file)return;
   if(file.size>15*1024*1024){status.textContent='Escolha um PDF até 15 MB.';return;}
-  if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(file);const source=host.querySelector('[data-source]');source.href=pdfUrl;source.hidden=false;
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}pdfUrl=URL.createObjectURL(file);const source=host.querySelector('[data-source]');source.href=pdfUrl;source.hidden=false;
   busy=true;input.disabled=true;cancel.hidden=false;results.innerHTML='';controller=new AbortController();const run=controller,signal=run.signal;let pdf,worker;
   const aborted=new Promise((_,reject)=>signal.addEventListener('abort',()=>{void worker?.terminate().catch(()=>{});reject(Error('Leitura cancelada. Volte a escolher o PDF para tentar novamente.'));},{once:true}));
   const timer=setTimeout(()=>run.abort(),300000);
   const work=async()=>{
    status.textContent='A preparar a leitura da fatura…';
    const lib=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');signal.throwIfAborted();
-   lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+   lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';const originalBytes=new Uint8Array(await file.arrayBuffer());pdf=await lib.getDocument({data:originalBytes.slice()}).promise;
    if(pdf.numPages>10)throw Error('Importe até 10 páginas de cada vez.');const T=await tesseract();worker=await T.createWorker('eng').then(w=>{if(signal.aborted){void w.terminate();throw Error('Leitura cancelada.');}return w;});signal.throwIfAborted();let rows=[];
    for(let p=1;p<=pdf.numPages;p++){signal.throwIfAborted();status.textContent='A ler página '+p+' de '+pdf.numPages+'…';const page=await pdf.getPage(p);rows.push(...await readPage(page,worker,signal));page.cleanup();}
    if(!rows.length)throw Error('Não foi possível reconhecer abastecimentos neste PDF. Nenhum resultado de conferência foi produzido.');
    if(rows.length>150)throw Error('Importe até 150 abastecimentos de cada vez.');
    const prepared=prepareInvoice(rows,vehicles);signal.throwIfAborted();status.textContent='A comparar com os abastecimentos registados…';
    const r=prepared.lines.length?await api.call('invoiceReconcile',{start:prepared.start,end:prepared.end,lines:prepared.lines}):{matched:0,missing:0,results:[]};signal.throwIfAborted();
-   render(r,prepared);status.textContent=prepared.unknown.length?'Conferência parcial: existem linhas que não foi possível verificar.':'Conferência automática concluída. Consulte o resultado abaixo.';
+   await render(r,prepared,originalBytes,file.name,signal);status.textContent=prepared.unknown.length?'Conferência parcial: existem linhas que não foi possível verificar.':'PDF conferido pronto. Pode abrir ou descarregar.';
   };
   try{await Promise.race([work(),aborted]);}catch(err){status.textContent=signal.aborted?'Leitura cancelada. Pode voltar a escolher o PDF.':err.message;}
   finally{clearTimeout(timer);await worker?.terminate().catch(()=>{});await pdf?.destroy().catch(()=>{});busy=false;input.disabled=false;cancel.hidden=true;e.target.value='';}
  };
- const observer=new MutationObserver(()=>{if(!host.isConnected){controller?.abort();if(pdfUrl)URL.revokeObjectURL(pdfUrl);observer.disconnect();}});observer.observe(host.parentNode,{childList:true});
+ const observer=new MutationObserver(()=>{if(!host.isConnected){controller?.abort();if(pdfUrl)URL.revokeObjectURL(pdfUrl);if(resultUrl)URL.revokeObjectURL(resultUrl);observer.disconnect();}});observer.observe(host.parentNode,{childList:true});
 }
