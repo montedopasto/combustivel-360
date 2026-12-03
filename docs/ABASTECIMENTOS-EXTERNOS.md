@@ -41,17 +41,20 @@ Atualização de 05/11/2026: formulário e leitor apenas com data e identificaç
 
 ## Importar fatura e conferir
 
-A área externa, exclusiva da conta autorizada, permite importar o PDF do extrato detalhado Varsul. A leitura é local no navegador, com PDF.js 4.10.38, Tesseract.js 6.0.1 e o modelo gratuito PaddleOCR já usado na aplicação. Não se enviam PDFs ou imagens a serviços OCR. É necessária Internet para carregar as bibliotecas públicas. Limites: 15 MB, 10 páginas e 150 linhas por comparação.
+Em **Abastecimentos externos → Conferir fatura**, a conta autorizada escolhe o PDF do extrato detalhado Varsul. A leitura e a comparação arrancam automaticamente. Não existe tabela obrigatória de transcrição ou edição.
 
-1. Escolher **Importar fatura para conferência**.
-2. Aguardar a proposta de linhas. Abrir **Ver PDF original** para conferir cada data, matrícula e quantidade. Corrigir campos, retirar totais ou duplicados e acrescentar eventuais linhas omitidas.
-3. Confirmar o período completo da fatura (por exemplo, o mês), o número de linhas e a soma dos litros. A leitura de digitalizações é assistida e pode falhar; nunca constitui uma validação contabilística automática.
-4. Confirmar a revisão e selecionar **CONFERIR COM A APLICAÇÃO**.
+O resultado apresenta:
 
-O servidor compara apenas os registos externos efetivos no período, incluindo alterações e excluindo anulações. Cada registo só pode confirmar uma linha. Mostra correspondências e ausências por matrícula e data, respeitando o número de ocorrências. Não cria nem altera movimentos, não modifica depósitos e não guarda a fatura ou o resultado. O módulo `Invoice.gs` deve integrar o backend.
+- **Registados:** linhas reconhecidas com correspondência por matrícula e data.
+- **Não registados:** linhas reconhecidas sem correspondência disponível na aplicação, destacadas primeiro.
+- **Não foi possível verificar:** datas ou matrículas que o leitor não conseguiu identificar de forma consistente. Nunca contam como faltas ou correspondências.
 
-O formato de colunas está preparado para o extrato Varsul, não para qualquer fatura arbitrária. Na amostra digitalizada de cinco páginas, a extração local encontrou 49 linhas de detalhe nas páginas 2 e 3; subsistiram erros de OCR em datas, matrículas e quantidades. A revisão é obrigatória. A execução no navegador de produção e a conferência com uma sessão real ainda precisam de validação pelo utilizador. Não foi carregada a fatura de exemplo no repositório.
+Se houver linhas ilegíveis, o resultado é explicitamente parcial. Os registos da aplicação sem correspondência ficam por verificar, porque uma linha ilegível pode corresponder a um deles. Não se pode concluir que toda a fatura foi conferida. O PDF original continua acessível durante a sessão para consultar os casos pendentes.
 
-### Critério de conferência
+Cada registo só confirma uma ocorrência na fatura. Duas linhas com a mesma matrícula/data e apenas um abastecimento registado produzem uma linha em falta. Os litros não determinam a correspondência. Os registos efetivos incluem alterações e excluem anulações. A conferência não modifica registos ou existências.
 
-A correspondência é feita **exclusivamente por matrícula normalizada e data do abastecimento**. Os litros da fatura são opcionais e informativos; uma diferença de litros não impede que o abastecimento seja identificado como registado. Cada linha consome uma correspondência, para que duas linhas na fatura e apenas um registo produzam um abastecimento **Não registado na aplicação**. As linhas não registadas são destacadas e aparecem primeiro. Os registos da aplicação sem linha correspondente também são apresentados. A revisão prévia obrigatória incide nas datas, matrículas e número de linhas.
+A leitura utiliza PDF.js 4.10.38, Tesseract.js 6.0.1 e o modelo PaddleOCR gratuito já usado na aplicação. As células são recortadas conforme a inclinação da linha e são lidas com várias proporções. Matrículas incompletas e interpretações inconsistentes são separadas. Não se fazem aproximações por semelhança de matrícula nem se inventam caracteres. Uma matrícula completa já conhecida precisa de leitura repetida; uma matrícula nova exige também acordo do segundo leitor. Isto reduz erros, mas não garante leitura perfeita de scans.
+
+O processamento é local no navegador: não se enviam PDFs ou imagens a serviços OCR nem se guardam no Drive ou no repositório. Apenas os campos reconhecidos chegam à comparação autenticada. É necessária Internet para carregar bibliotecas/modelos públicos. Limites: 15 MB, 10 páginas, 150 linhas, cinco minutos de leitura; existe botão de cancelamento. O formato de colunas está preparado para o extrato Varsul, não para qualquer fatura arbitrária. A leitura no navegador de produção precisa de validação com uma sessão real.
+
+O backend `Invoice.gs` mantém o mesmo contrato de comparação por matrícula e data. Esta atualização do percurso automático altera apenas o frontend e não exige novas permissões Google.

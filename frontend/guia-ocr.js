@@ -20,12 +20,11 @@ async function loadEngine() {
   return engine;
 }
 
-function inputPixels(crop, {angle, ratio, contrast}) {
+function inputPixels(crop, {angle, ratio, contrast, padding = 24}) {
   const frame = document.createElement('canvas');
   const radians = angle * Math.PI / 180;
   const width = crop.width * ratio;
   const height = crop.height;
-  const padding = 24;
   frame.width = Math.ceil(Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians))) + padding;
   frame.height = Math.ceil(Math.abs(width * Math.sin(radians)) + Math.abs(height * Math.cos(radians))) + padding;
   const context = frame.getContext('2d');
@@ -76,7 +75,7 @@ function decode(output, characters) {
 
 export async function readGuideLine(crop, kind, signal) {
   const {ort, session, characters} = await loadEngine();
-  const variants = kind === 'invoice' ? [{angle:0, ratio:1, contrast:1}] : kind === 'plate'
+  const variants = kind === 'invoice' ? [.65,.85,1,1.3].map(ratio=>({angle:0,ratio,contrast:1,padding:8})) : kind === 'plate'
     ? [{angle:0, ratio:1.25, contrast:1}, {angle:0, ratio:1, contrast:1}]
     : [{angle:-10, ratio:1, contrast:2}, {angle:-4, ratio:.7, contrast:2},
        {angle:0, ratio:1, contrast:1}, {angle:8, ratio:1.2, contrast:2},
